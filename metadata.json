@@ -1,0 +1,6 @@
+{
+  "name": "100 Kill",
+  "description": "100-stage boxing ring knockout game with 100-second bouts, fighter intros and victory poses, 24 selectable fighting skills, tiered boss strength scaling up to King Kong, Beast Mode with Life Shield defense, graphics quality presets, and the King of Boxing crown.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
