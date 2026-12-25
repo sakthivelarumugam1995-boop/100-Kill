@@ -43,8 +43,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.mutableStateOf
@@ -272,7 +272,7 @@ fun BoxingGameScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onToggleSound, modifier = Modifier.testTag("game_sound_button")) {
                         Icon(
-                            imageVector = if (soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                            imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                             contentDescription = stringResource(R.string.cd_toggle_sound),
                             tint = if (soundEnabled) IonCyan else TextMuted,
                             modifier = Modifier.size(22.dp),

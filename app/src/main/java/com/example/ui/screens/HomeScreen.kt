@@ -32,8 +32,8 @@ import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsMma
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,7 +101,9 @@ fun HomeScreen(
         label = "ctaPulse",
     )
 
-    val nextStage = StageCatalog.getStage(progress.highestUnlockedStage, progress.effectiveStrengthPercent)
+    val nextStage = remember(progress.highestUnlockedStage, progress.effectiveStrengthPercent) {
+        StageCatalog.getStage(progress.highestUnlockedStage, progress.effectiveStrengthPercent)
+    }
     val previewHero = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_boxing_ring_hero_1798098183712)
     } else {
@@ -204,7 +206,7 @@ fun HomeScreen(
                         modifier = Modifier.testTag("home_sound_button"),
                     ) {
                         Icon(
-                            imageVector = if (progress.soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                            imageVector = if (progress.soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                             contentDescription = stringResource(R.string.cd_toggle_sound),
                             tint = if (progress.soundEnabled) IonCyan else TextMuted,
                             modifier = Modifier.size(24.dp),

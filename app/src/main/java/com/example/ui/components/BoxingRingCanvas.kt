@@ -56,7 +56,12 @@ fun BoxingRingCanvas(
     val context = LocalContext.current
     val actorHeadBitmap: ImageBitmap? = remember(context) {
         runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.img_actor_head_1798098599260)?.asImageBitmap()
+            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+            BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.img_actor_head_1798098599260,
+                opts,
+            )?.asImageBitmap()
         }.getOrNull()
     }
     val popupPaint = remember {
