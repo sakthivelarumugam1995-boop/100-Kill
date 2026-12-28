@@ -20,12 +20,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -212,7 +216,7 @@ fun BoxingGameScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -501,7 +505,7 @@ fun BoxingGameScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
@@ -750,7 +754,8 @@ fun BoxingGameScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(ObsidianVoid.copy(alpha = 0.80f)),
+                    .background(ObsidianVoid.copy(alpha = 0.80f))
+                    .safeDrawingPadding(),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -859,8 +864,7 @@ fun BoxingGameScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(ObsidianVoid.copy(alpha = 0.88f))
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
+                    .safeDrawingPadding(),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -967,8 +971,7 @@ fun BoxingGameScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(ObsidianVoid.copy(alpha = 0.86f))
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
+                    .safeDrawingPadding(),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
