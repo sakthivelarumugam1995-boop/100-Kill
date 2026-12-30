@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -54,9 +56,13 @@ fun BoxingRingCanvas(
     graphicsSettings: GraphicsSettings = GraphicsSettings(),
 ) {
     val context = LocalContext.current
-    val actorHeadBitmap: ImageBitmap? = remember(context) {
+    val sampleSize = graphicsSettings.quality.bitmapSampleSize
+    val actorHeadBitmap: ImageBitmap? = remember(context, sampleSize) {
         runCatching {
-            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = if (sampleSize == 1) android.graphics.Bitmap.Config.ARGB_8888 else android.graphics.Bitmap.Config.RGB_565
+            }
             BitmapFactory.decodeResource(
                 context.resources,
                 R.drawable.img_actor_head_1798098599260,
@@ -68,6 +74,8 @@ fun BoxingRingCanvas(
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            isSubpixelText = true
+            isFilterBitmap = true
             setShadowLayer(12f, 0f, 3f, 0xF0000000.toInt())
         }
     }
@@ -75,11 +83,13 @@ fun BoxingRingCanvas(
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            isSubpixelText = true
         }
     }
-    // Pre-computed atmospheric dust motes & reusable Path/Brush instances for zero per-frame GC spikes
-    val dustSeeds = remember {
-        List(18) { i ->
+    // Pre-computed atmospheric dust motes scaled for 1080p Full HD depth bokeh
+    val dustCount = graphicsSettings.quality.dustMoteCount
+    val dustSeeds = remember(dustCount) {
+        List(dustCount) { i ->
             FloatArray(3).apply {
                 this[0] = (i * 23.7f) % BoxingEngine.WORLD_W
                 this[1] = 75f + (i * 39.3f) % 340f
@@ -143,7 +153,43 @@ fun BoxingRingCanvas(
         }
     }
 
-    Canvas(modifier = modifier.fillMaxSize()) {
+    val is3D = graphicsSettings.is3DEnabled
+    val isUltra = graphicsSettings.quality == GraphicsQuality.ULTRA
+    val hdFilterQuality = when (graphicsSettings.quality) {
+        GraphicsQuality.LOW -> FilterQuality.Low
+        GraphicsQuality.BALANCED -> FilterQuality.Medium
+        GraphicsQuality.HIGH, GraphicsQuality.ULTRA -> FilterQuality.High
+    }
+
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                // Read frameTick inside GPU layer so 3D camera updates smoothly with zero Compose recompositions
+                if (frameTickProvider() < 0L) return@graphicsLayer
+                if (is3D) {
+                    val cam = computeArenaCamera3D(
+                        engine = engine,
+                        is3DEnabled = true,
+                        enableShake = graphicsSettings.screenShakeAndFlash,
+                    )
+                    cameraDistance = 18f * density
+                    rotationX = cam.tiltXDeg
+                    rotationY = cam.yawYDeg
+                    scaleX = cam.zoom
+                    scaleY = cam.zoom
+                    translationX = cam.panX
+                    translationY = cam.panY
+                } else {
+                    rotationX = 0f
+                    rotationY = 0f
+                    scaleX = 1f
+                    scaleY = 1f
+                    translationX = 0f
+                    translationY = 0f
+                }
+            }
+    ) {
         val readTick = frameTickProvider()
         if (readTick < 0L) return@Canvas
 
@@ -158,6 +204,12 @@ fun BoxingRingCanvas(
         val offsetX = (w - BoxingEngine.WORLD_W * unit) * 0.5f
         val offsetY = (h - BoxingEngine.WORLD_H * unit) * 0.34f
 
+        val cam = computeArenaCamera3D(
+            engine = engine,
+            is3DEnabled = is3D,
+            enableShake = graphicsSettings.screenShakeAndFlash,
+        )
+
         val shakeX = if (graphicsSettings.screenShakeAndFlash && engine.shakeMagnitude > 0.2f) {
             (Random.nextFloat() * 2f - 1f) * engine.shakeMagnitude
         } else 0f
@@ -165,14 +217,33 @@ fun BoxingRingCanvas(
             (Random.nextFloat() * 2f - 1f) * engine.shakeMagnitude
         } else 0f
 
-        val visibleLeft = (-offsetX) / unit - 28f
-        val visibleRight = (w - offsetX) / unit + 28f
-        val visibleTop = (-offsetY) / unit - 28f
-        val visibleBottom = (h - offsetY) / unit + 28f
+        val visibleLeft = (-offsetX) / unit - 52f
+        val visibleRight = (w - offsetX) / unit + 52f
+        val visibleTop = (-offsetY) / unit - 52f
+        val visibleBottom = (h - offsetY) / unit + 52f
 
         drawContext.canvas.save()
         drawContext.canvas.translate(offsetX + shakeX, offsetY + shakeY)
         drawContext.canvas.scale(unit, unit)
+
+        if (is3D) {
+            drawArenaDepthGeometry3D(
+                engine = engine,
+                visibleLeft = visibleLeft,
+                visibleRight = visibleRight,
+                visibleTop = visibleTop,
+                perspectiveShiftX = cam.perspectiveShiftX,
+                isUltra = isUltra,
+                path = scratchPath,
+            )
+        }
+
+        drawBokehDepthLights1080p(
+            globalTime = engine.globalTime,
+            visibleLeft = visibleLeft,
+            visibleRight = visibleRight,
+            quality = graphicsSettings.quality,
+        )
 
         drawArenaCrowdAndSpotlights(
             engine = engine,
@@ -196,6 +267,8 @@ fun BoxingRingCanvas(
             visibleLeft = visibleLeft,
             visibleRight = visibleRight,
             visibleBottom = visibleBottom,
+            is3D = is3D,
+            scratchPath = scratchPath,
         )
 
         // Overhead championship spotlight beam over the winner after KO/timeout
@@ -224,6 +297,27 @@ fun BoxingRingCanvas(
                 ),
                 topLeft = Offset(winnerX - 86f, BoxingEngine.FLOOR_Y - 18f),
                 size = Size(172f, 48f),
+            )
+        }
+
+        // 3D glossy canvas reflections directly under both fighters (1080p / 3D Mode)
+        if (is3D && graphicsSettings.floorReflections3D) {
+            val reflectionBoost = if (isUltra) 1.25f else 1.0f
+            drawFloorSpecularReflection3D(
+                cx = engine.opponent.x,
+                floorY = BoxingEngine.FLOOR_Y,
+                width = 44f + engine.currentStage.stageNumber * 0.08f,
+                jumpY = engine.opponent.jumpY,
+                accentColor = Color(engine.currentStage.tier.primaryColorArgb),
+                intensity = reflectionBoost,
+            )
+            drawFloorSpecularReflection3D(
+                cx = engine.player.x,
+                floorY = BoxingEngine.FLOOR_Y,
+                width = 40f,
+                jumpY = engine.player.jumpY,
+                accentColor = Color(engine.equippedSkill.accentColorArgb),
+                intensity = reflectionBoost,
             )
         }
 
@@ -275,6 +369,7 @@ fun BoxingRingCanvas(
             skillAccent = oppPrimary,
             showCrown = false,
             scratchPath = scratchPath,
+            filterQuality = hdFilterQuality,
         )
 
         // Floating 3-consecutive-hit KO pip meter above opponent
@@ -315,9 +410,13 @@ fun BoxingRingCanvas(
             skillAccent = playerAccent,
             showCrown = engine.isKingOfBoxing,
             scratchPath = scratchPath,
+            filterQuality = hdFilterQuality,
         )
 
         drawFrontApronTrim(engine)
+        if (is3D) {
+            drawForegroundTurnbucklePosts3D(perspectiveShiftX = cam.perspectiveShiftX)
+        }
 
         // Giant snapping Beast Bite jaws animation when opponent bites!
         if (engine.opponent.biteJawsTimer > 0f) {
@@ -636,6 +735,8 @@ private fun DrawScope.drawBoxingRingPlatform(
     visibleLeft: Float,
     visibleRight: Float,
     visibleBottom: Float,
+    is3D: Boolean,
+    scratchPath: Path,
 ) {
     val backLeft = 18f
     val backRight = 402f
@@ -749,7 +850,19 @@ private fun DrawScope.drawBoxingRingPlatform(
         matTextPaint,
     )
 
-    // Raised Platform Apron / Skirt with drop shadow & LED rim
+    // Raised Platform Apron / Skirt with 3D beveled depth sides, drop shadow & LED rim
+    if (is3D) {
+        drawRingApronDepthSides3D(
+            backLeft = backLeft,
+            backRight = backRight,
+            backY = backY,
+            frontLeft = frontLeft,
+            frontRight = frontRight,
+            frontY = frontY,
+            apronBottomY = apronBottomY,
+            path = scratchPath,
+        )
+    }
     drawPath(apronPath, brush = apronBrush)
     drawLine(color = SignalCrimson.copy(alpha = 0.92f), start = Offset(frontLeft, frontY), end = Offset(frontRight, frontY), strokeWidth = 4f)
     drawLine(color = IonCyan.copy(alpha = 0.45f), start = Offset(frontLeft + 6f, apronBottomY), end = Offset(frontRight - 6f, apronBottomY), strokeWidth = 2f)
@@ -874,6 +987,7 @@ private fun DrawScope.drawBoxer(
     skillAccent: Color,
     showCrown: Boolean,
     scratchPath: Path,
+    filterQuality: FilterQuality = FilterQuality.High,
 ) {
     val dir = if (boxer.facingRight) 1f else -1f
     val introWalk = boxer.pose == BoxerPose.INTRO && kotlin.math.abs(boxer.x - if (isOpponent) 272f else 148f) > 8f
@@ -1129,7 +1243,7 @@ private fun DrawScope.drawBoxer(
 
                 // Head (Realistic feathered actor portrait OR sculpted animal boss head)
                 if (!isOpponent) {
-                    drawActorHead(headX, headY, scaleFactor, skin, actorBitmap, flash, skillAccent, showCrown, scratchPath)
+                    drawActorHead(headX, headY, scaleFactor, skin, actorBitmap, flash, skillAccent, showCrown, scratchPath, filterQuality)
                 } else {
                     drawAnimalHead(tier, headX, headY, dir, scaleFactor, flash, trimColor, gloveColor, scratchPath)
                 }
@@ -1365,6 +1479,7 @@ private fun DrawScope.drawActorHead(
     rimColor: Color,
     showCrown: Boolean,
     path: Path,
+    filterQuality: FilterQuality = FilterQuality.High,
 ) {
     val headR = 28f * scale
     if (actorBitmap != null) {
@@ -1383,6 +1498,7 @@ private fun DrawScope.drawActorHead(
                 srcSize = IntSize(actorBitmap.width, actorBitmap.height),
                 dstOffset = IntOffset((headX - headR * 1.12f).toInt(), (headY - headR * 1.05f).toInt()),
                 dstSize = IntSize((headR * 2.24f).toInt(), (headR * 2.24f).toInt()),
+                filterQuality = filterQuality,
             )
             // Soft feathered portrait edge vignette so the actor photo blends naturally into the arena lights
             drawCircle(

@@ -809,7 +809,7 @@ fun BoxingGameScreen(
                             Icon(Icons.Rounded.Tune, contentDescription = null, tint = IonCyan)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                "GRAPHICS · ${graphicsSettings.quality.label}",
+                                "GRAPHICS · ${graphicsSettings.renderMode.label} · ${graphicsSettings.quality.label}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = IonCyan,
                             )

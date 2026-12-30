@@ -188,6 +188,22 @@ fun HomeScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        onClick = { showSettings = true },
+                        shape = RoundedCornerShape(50),
+                        color = ObsidianSurface.copy(alpha = 0.84f),
+                        border = BorderStroke(1.dp, IonCyan.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .testTag("home_render_badge"),
+                    ) {
+                        Text(
+                            text = "${progress.graphicsSettings.renderMode.label} · ${progress.graphicsSettings.quality.label}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = IonCyan,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
                     IconButton(
                         onClick = { showSettings = true },
                         modifier = Modifier.testTag("home_settings_button"),

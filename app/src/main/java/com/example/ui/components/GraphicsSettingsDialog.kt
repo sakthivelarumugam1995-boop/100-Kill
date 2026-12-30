@@ -20,14 +20,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.GraphicsQuality
 import com.example.game.GraphicsSettings
+import com.example.game.RenderMode
 import com.example.ui.theme.IonCyan
 import com.example.ui.theme.ObsidianBorder
 import com.example.ui.theme.ObsidianElevated
@@ -125,6 +128,66 @@ fun GraphicsSettingsDialog(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
+                    text = stringResource(R.string.settings_render_mode),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+                    color = IonCyan,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 2D / 3D Rendering Mode Selector
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RenderMode.entries.forEach { mode ->
+                        val selected = settings.renderMode == mode
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onUpdateSettings(settings.copy(renderMode = mode)) }
+                                .testTag("render_mode_${mode.label.lowercase()}"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) SignalCrimson.copy(alpha = 0.22f) else ObsidianElevated,
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) SignalCrimson else ObsidianBorder,
+                            ),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (mode == RenderMode.MODE_3D) Icons.Rounded.ViewInAr else Icons.Rounded.Layers,
+                                    contentDescription = null,
+                                    tint = if (selected) SignalCrimson else TextSecondary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "${mode.label} MODE",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                    ),
+                                    color = if (selected) TextPrimary else TextSecondary,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = settings.renderMode.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
                     text = stringResource(R.string.settings_graphics_quality),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                     color = VoltAmber,
@@ -177,9 +240,25 @@ fun GraphicsSettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 SettingsSwitchRow(
+                    icon = Icons.Rounded.ViewInAr,
+                    title = stringResource(R.string.settings_reflections_3d),
+                    subtitle = "Glossy mat fighter reflections in 3D mode",
+                    checked = settings.floorReflections3D && settings.is3DEnabled,
+                    tag = "toggle_reflections_3d",
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings(
+                            settings.copy(
+                                renderMode = if (enabled) RenderMode.MODE_3D else settings.renderMode,
+                                floorReflections3D = enabled,
+                            )
+                        )
+                    },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsSwitchRow(
                     icon = Icons.Rounded.LightMode,
                     title = stringResource(R.string.settings_spotlights),
-                    subtitle = "Volumetric beams, dust & aura glow",
+                    subtitle = "Volumetric beams, bokeh & aura glow",
                     checked = settings.spotlightsAndGlow,
                     tag = "toggle_spotlights",
                     onCheckedChange = { onUpdateSettings(settings.copy(spotlightsAndGlow = it)) },

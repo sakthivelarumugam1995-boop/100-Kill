@@ -37,11 +37,13 @@
     <string name="cd_settings">Open game settings</string>
     <string name="cd_close_settings">Close game settings</string>
     <string name="settings_title">GAME SETTINGS</string>
-    <string name="settings_graphics_quality">GRAPHICS QUALITY</string>
+    <string name="settings_render_mode">RENDER MODE · 2D / 3D</string>
+    <string name="settings_graphics_quality">GRAPHICS QUALITY · UP TO 1080p</string>
     <string name="settings_spotlights">Spotlights &amp; Glow</string>
     <string name="settings_crowd">Animated Crowd</string>
     <string name="settings_particles">Sparks &amp; Confetti</string>
     <string name="settings_shake">Screen Shake &amp; Flash</string>
+    <string name="settings_reflections_3d">3D Floor Reflections</string>
     <string name="settings_sound">Sound Effects</string>
     <string name="action_done">DONE</string>
     <string name="control_hint">3 CONSECUTIVE KNOCKS = -20% OPP HP</string>

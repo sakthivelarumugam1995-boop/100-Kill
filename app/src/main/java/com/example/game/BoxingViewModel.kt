@@ -112,7 +112,13 @@ class BoxingViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setGraphicsQuality(quality: GraphicsQuality) {
-        updateGraphicsSettings(GraphicsSettings.fromPreset(quality))
+        val currentMode = _uiState.value.progress.graphicsSettings.renderMode
+        updateGraphicsSettings(GraphicsSettings.fromPreset(quality, currentMode))
+    }
+
+    fun setRenderMode(renderMode: RenderMode) {
+        val current = _uiState.value.progress.graphicsSettings
+        updateGraphicsSettings(current.copy(renderMode = renderMode))
     }
 
     fun updateGraphicsSettings(settings: GraphicsSettings) {

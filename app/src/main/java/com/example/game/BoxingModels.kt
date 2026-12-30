@@ -699,37 +699,57 @@ data class BoxingHudSnapshot(
     val canActivateLifeShield: Boolean = false,
 )
 
+enum class RenderMode(
+    val label: String,
+    val description: String,
+) {
+    MODE_2D("2D", "Classic flat broadcast · Max FPS & battery efficiency"),
+    MODE_3D("3D", "Dynamic 3D perspective camera, depth walls & floor reflections"),
+}
+
 enum class GraphicsQuality(
     val label: String,
+    val resolutionTag: String,
     val description: String,
     val defaultSpotlights: Boolean,
     val defaultCrowdAnimation: Boolean,
     val defaultParticles: Boolean,
     val defaultScreenShake: Boolean,
+    val defaultReflections3D: Boolean,
     val particleScale: Float,
+    val bitmapSampleSize: Int,
+    val dustMoteCount: Int,
 ) {
-    LOW("LOW", "Max FPS · Battery saver", false, false, false, false, 0f),
-    BALANCED("BALANCED", "Smooth 60 FPS · Clean FX", true, false, true, true, 0.65f),
-    HIGH("HIGH", "Rich lights & full sparks", true, true, true, true, 1.0f),
-    ULTRA("ULTRA", "Cinema beams & max FX", true, true, true, true, 1.35f),
+    LOW("LOW", "540p", "540p Fast · Max FPS & battery saver", false, false, false, false, false, 0f, 4, 0),
+    BALANCED("720p", "720p HD", "720p HD · Smooth 60 FPS & clean FX", true, false, true, true, false, 0.72f, 2, 12),
+    HIGH("1080p", "1080p FHD", "1080p Full HD · Sharp textures, lights & reflections", true, true, true, true, true, 1.0f, 1, 24),
+    ULTRA("1080p+", "1080p Ultra", "1080p Ultra · Cinema beams, depth bokeh & max FX", true, true, true, true, true, 1.35f, 1, 34),
 }
 
 data class GraphicsSettings(
     val quality: GraphicsQuality = GraphicsQuality.HIGH,
+    val renderMode: RenderMode = RenderMode.MODE_3D,
     val spotlightsAndGlow: Boolean = true,
     val animatedCrowd: Boolean = true,
     val particlesAndSparks: Boolean = true,
     val screenShakeAndFlash: Boolean = true,
+    val floorReflections3D: Boolean = true,
 ) {
     val particleScale: Float get() = if (particlesAndSparks) quality.particleScale.coerceAtLeast(0.5f) else 0f
+    val is3DEnabled: Boolean get() = renderMode == RenderMode.MODE_3D
 
     companion object {
-        fun fromPreset(quality: GraphicsQuality): GraphicsSettings = GraphicsSettings(
+        fun fromPreset(
+            quality: GraphicsQuality,
+            renderMode: RenderMode = RenderMode.MODE_3D,
+        ): GraphicsSettings = GraphicsSettings(
             quality = quality,
+            renderMode = renderMode,
             spotlightsAndGlow = quality.defaultSpotlights,
             animatedCrowd = quality.defaultCrowdAnimation,
             particlesAndSparks = quality.defaultParticles,
             screenShakeAndFlash = quality.defaultScreenShake,
+            floorReflections3D = quality.defaultReflections3D,
         )
     }
 }

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.game.GraphicsQuality
 import com.example.game.GraphicsSettings
+import com.example.game.RenderMode
 import com.example.game.RoundResult
 import com.example.game.SavedProgress
 import com.example.game.StageCatalog
@@ -41,17 +42,23 @@ class GamePreferencesRepository(private val context: Context) {
         val GFX_CROWD_ANIM = booleanPreferencesKey("gfx_crowd_anim")
         val GFX_PARTICLES = booleanPreferencesKey("gfx_particles")
         val GFX_SCREEN_SHAKE = booleanPreferencesKey("gfx_screen_shake")
+        val RENDER_MODE = stringPreferencesKey("render_mode")
+        val GFX_REFLECTIONS_3D = booleanPreferencesKey("gfx_reflections_3d")
     }
 
     val progressFlow: Flow<SavedProgress> = context.boxingDataStore.data.map { prefs ->
         val qualityName = prefs[Keys.GRAPHICS_QUALITY] ?: GraphicsQuality.HIGH.name
         val quality = GraphicsQuality.entries.firstOrNull { it.name == qualityName } ?: GraphicsQuality.HIGH
+        val modeName = prefs[Keys.RENDER_MODE] ?: RenderMode.MODE_3D.name
+        val renderMode = RenderMode.entries.firstOrNull { it.name == modeName } ?: RenderMode.MODE_3D
         val graphicsSettings = GraphicsSettings(
             quality = quality,
+            renderMode = renderMode,
             spotlightsAndGlow = prefs[Keys.GFX_SPOTLIGHTS] ?: quality.defaultSpotlights,
             animatedCrowd = prefs[Keys.GFX_CROWD_ANIM] ?: quality.defaultCrowdAnimation,
             particlesAndSparks = prefs[Keys.GFX_PARTICLES] ?: quality.defaultParticles,
             screenShakeAndFlash = prefs[Keys.GFX_SCREEN_SHAKE] ?: quality.defaultScreenShake,
+            floorReflections3D = prefs[Keys.GFX_REFLECTIONS_3D] ?: quality.defaultReflections3D,
         )
         SavedProgress(
             highestUnlockedStage = (prefs[Keys.HIGHEST_UNLOCKED_STAGE] ?: 1).coerceIn(1, StageCatalog.TOTAL_STAGES),
@@ -78,10 +85,12 @@ class GamePreferencesRepository(private val context: Context) {
     suspend fun setGraphicsSettings(settings: GraphicsSettings) {
         context.boxingDataStore.edit { prefs ->
             prefs[Keys.GRAPHICS_QUALITY] = settings.quality.name
+            prefs[Keys.RENDER_MODE] = settings.renderMode.name
             prefs[Keys.GFX_SPOTLIGHTS] = settings.spotlightsAndGlow
             prefs[Keys.GFX_CROWD_ANIM] = settings.animatedCrowd
             prefs[Keys.GFX_PARTICLES] = settings.particlesAndSparks
             prefs[Keys.GFX_SCREEN_SHAKE] = settings.screenShakeAndFlash
+            prefs[Keys.GFX_REFLECTIONS_3D] = settings.floorReflections3D
         }
     }
 
