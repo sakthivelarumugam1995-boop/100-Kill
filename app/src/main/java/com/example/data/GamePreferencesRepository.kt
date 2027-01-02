@@ -44,6 +44,12 @@ class GamePreferencesRepository(private val context: Context) {
         val GFX_SCREEN_SHAKE = booleanPreferencesKey("gfx_screen_shake")
         val RENDER_MODE = stringPreferencesKey("render_mode")
         val GFX_REFLECTIONS_3D = booleanPreferencesKey("gfx_reflections_3d")
+        val A11Y_HIGH_CONTRAST = booleanPreferencesKey("a11y_high_contrast")
+        val A11Y_REDUCE_MOTION = booleanPreferencesKey("a11y_reduce_motion")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val SHOW_PERF_MONITOR = booleanPreferencesKey("show_perf_monitor")
+        val HAS_RATED_APP = booleanPreferencesKey("has_rated_app")
+        val LAST_FEEDBACK_RATING = intPreferencesKey("last_feedback_rating")
     }
 
     val progressFlow: Flow<SavedProgress> = context.boxingDataStore.data.map { prefs ->
@@ -59,6 +65,10 @@ class GamePreferencesRepository(private val context: Context) {
             particlesAndSparks = prefs[Keys.GFX_PARTICLES] ?: quality.defaultParticles,
             screenShakeAndFlash = prefs[Keys.GFX_SCREEN_SHAKE] ?: quality.defaultScreenShake,
             floorReflections3D = prefs[Keys.GFX_REFLECTIONS_3D] ?: quality.defaultReflections3D,
+            highContrastMode = prefs[Keys.A11Y_HIGH_CONTRAST] ?: false,
+            reduceMotion = prefs[Keys.A11Y_REDUCE_MOTION] ?: false,
+            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            showPerformanceMonitor = prefs[Keys.SHOW_PERF_MONITOR] ?: false,
         )
         SavedProgress(
             highestUnlockedStage = (prefs[Keys.HIGHEST_UNLOCKED_STAGE] ?: 1).coerceIn(1, StageCatalog.TOTAL_STAGES),
@@ -70,6 +80,8 @@ class GamePreferencesRepository(private val context: Context) {
             totalSkillsEarned = (prefs[Keys.TOTAL_SKILLS_EARNED] ?: 0).coerceAtLeast(0),
             selectedSkillId = (prefs[Keys.SELECTED_SKILL_ID] ?: 0).coerceAtLeast(0),
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+            hasRatedApp = prefs[Keys.HAS_RATED_APP] ?: false,
+            lastFeedbackRating = (prefs[Keys.LAST_FEEDBACK_RATING] ?: 0).coerceIn(0, 5),
             graphicsSettings = graphicsSettings,
         )
     }
@@ -82,6 +94,19 @@ class GamePreferencesRepository(private val context: Context) {
         context.boxingDataStore.edit { it[Keys.SOUND_ENABLED] = enabled }
     }
 
+    suspend fun markAppRated(rating: Int) {
+        context.boxingDataStore.edit { prefs ->
+            prefs[Keys.HAS_RATED_APP] = true
+            prefs[Keys.LAST_FEEDBACK_RATING] = rating.coerceIn(1, 5)
+        }
+    }
+
+    suspend fun recordFeedbackRating(rating: Int) {
+        context.boxingDataStore.edit { prefs ->
+            prefs[Keys.LAST_FEEDBACK_RATING] = rating.coerceIn(1, 5)
+        }
+    }
+
     suspend fun setGraphicsSettings(settings: GraphicsSettings) {
         context.boxingDataStore.edit { prefs ->
             prefs[Keys.GRAPHICS_QUALITY] = settings.quality.name
@@ -91,6 +116,10 @@ class GamePreferencesRepository(private val context: Context) {
             prefs[Keys.GFX_PARTICLES] = settings.particlesAndSparks
             prefs[Keys.GFX_SCREEN_SHAKE] = settings.screenShakeAndFlash
             prefs[Keys.GFX_REFLECTIONS_3D] = settings.floorReflections3D
+            prefs[Keys.A11Y_HIGH_CONTRAST] = settings.highContrastMode
+            prefs[Keys.A11Y_REDUCE_MOTION] = settings.reduceMotion
+            prefs[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
+            prefs[Keys.SHOW_PERF_MONITOR] = settings.showPerformanceMonitor
         }
     }
 

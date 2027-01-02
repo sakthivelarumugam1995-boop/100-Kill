@@ -171,7 +171,7 @@ fun BoxingRingCanvas(
                     val cam = computeArenaCamera3D(
                         engine = engine,
                         is3DEnabled = true,
-                        enableShake = graphicsSettings.screenShakeAndFlash,
+                        enableShake = graphicsSettings.effectiveShakeAndFlash,
                     )
                     cameraDistance = 18f * density
                     rotationX = cam.tiltXDeg
@@ -207,14 +207,14 @@ fun BoxingRingCanvas(
         val cam = computeArenaCamera3D(
             engine = engine,
             is3DEnabled = is3D,
-            enableShake = graphicsSettings.screenShakeAndFlash,
+            enableShake = graphicsSettings.effectiveShakeAndFlash,
         )
 
-        val shakeX = if (graphicsSettings.screenShakeAndFlash && engine.shakeMagnitude > 0.2f) {
-            (Random.nextFloat() * 2f - 1f) * engine.shakeMagnitude
+        val shakeX = if (graphicsSettings.effectiveShakeAndFlash && engine.shakeMagnitude > 0.2f) {
+            sin(engine.globalTime * 87f) * engine.shakeMagnitude
         } else 0f
-        val shakeY = if (graphicsSettings.screenShakeAndFlash && engine.shakeMagnitude > 0.2f) {
-            (Random.nextFloat() * 2f - 1f) * engine.shakeMagnitude
+        val shakeY = if (graphicsSettings.effectiveShakeAndFlash && engine.shakeMagnitude > 0.2f) {
+            cos(engine.globalTime * 73f) * engine.shakeMagnitude
         } else 0f
 
         val visibleLeft = (-offsetX) / unit - 52f
@@ -472,7 +472,7 @@ fun BoxingRingCanvas(
         drawContext.canvas.restore()
 
         // Screen impact flash
-        if (graphicsSettings.screenShakeAndFlash && engine.flashAlpha > 0.01f) {
+        if (graphicsSettings.effectiveShakeAndFlash && engine.flashAlpha > 0.01f) {
             drawRect(
                 color = Color(engine.flashColorArgb).copy(alpha = engine.flashAlpha.coerceIn(0f, 0.52f)),
             )
@@ -501,7 +501,7 @@ fun BoxingRingCanvas(
         }
 
         // Kinetic finisher speed lines during big KO impact bursts
-        if (graphicsSettings.screenShakeAndFlash && engine.spotlightFlash > 0.42f) {
+        if (graphicsSettings.effectiveShakeAndFlash && engine.spotlightFlash > 0.42f) {
             val lineAlpha = ((engine.spotlightFlash - 0.42f) * 0.6f).coerceIn(0f, 0.36f)
             val cx = w * 0.5f
             val cy = h * 0.44f

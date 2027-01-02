@@ -126,6 +126,22 @@ class BoxingViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { repository.setGraphicsSettings(settings) }
     }
 
+    fun markAppRated(rating: Int) {
+        val clamped = rating.coerceIn(1, 5)
+        _uiState.update {
+            it.copy(progress = it.progress.copy(hasRatedApp = true, lastFeedbackRating = clamped))
+        }
+        viewModelScope.launch { repository.markAppRated(clamped) }
+    }
+
+    fun recordFeedbackRating(rating: Int) {
+        val clamped = rating.coerceIn(1, 5)
+        _uiState.update {
+            it.copy(progress = it.progress.copy(lastFeedbackRating = clamped))
+        }
+        viewModelScope.launch { repository.recordFeedbackRating(clamped) }
+    }
+
     fun syncHud() {
         val next = engine.buildHudSnapshot()
         if (next != _uiState.value.hud) {

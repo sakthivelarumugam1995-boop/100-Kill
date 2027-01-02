@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SportsMma
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TimerOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,6 +88,8 @@ fun ResultScreen(
     onRetry: () -> Unit,
     onOpenStages: () -> Unit,
     onHome: () -> Unit,
+    hasRatedApp: Boolean = false,
+    onOpenFeedback: () -> Unit = {},
 ) {
     BackHandler { onHome() }
 
@@ -394,6 +397,53 @@ fun ResultScreen(
                     Icon(Icons.Rounded.Home, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("HOME", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = ObsidianElevated,
+                border = BorderStroke(1.dp, if (hasRatedApp) PulseEmerald.copy(alpha = 0.45f) else VoltAmber.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = if (hasRatedApp) PulseEmerald else VoltAmber,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = if (hasRatedApp) "Thanks for rating 100 Kill!" else "Enjoying the bout?",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenFeedback,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("result_feedback_button"),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (hasRatedApp) IonCyan.copy(alpha = 0.6f) else VoltAmber.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = if (hasRatedApp) "FEEDBACK" else "RATE / FEEDBACK",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (hasRatedApp) IonCyan else VoltAmber,
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(18.dp))

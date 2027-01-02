@@ -20,21 +20,35 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Feedback
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,16 +57,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.game.GraphicsQuality
 import com.example.game.GraphicsSettings
 import com.example.game.RenderMode
+import com.example.game.SavedProgress
 import com.example.ui.theme.IonCyan
 import com.example.ui.theme.ObsidianBorder
 import com.example.ui.theme.ObsidianElevated
@@ -64,6 +85,7 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoltAmber
+import com.example.util.AppActions
 
 @Composable
 fun GraphicsSettingsDialog(
@@ -73,11 +95,21 @@ fun GraphicsSettingsDialog(
     onUpdateSettings: (GraphicsSettings) -> Unit,
     onToggleSound: () -> Unit,
     onDismiss: () -> Unit,
+    progress: SavedProgress = SavedProgress(graphicsSettings = settings, soundEnabled = soundEnabled),
+    onNavigateHome: (() -> Unit)? = null,
+    onNavigateStages: (() -> Unit)? = null,
+    onNavigateGym: (() -> Unit)? = null,
+    onOpenTutorials: () -> Unit = {},
+    onOpenFeedback: () -> Unit = {},
+    onRequestExit: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val highContrast = settings.highContrastMode
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianVoid.copy(alpha = 0.84f))
+            .background(ObsidianVoid.copy(alpha = 0.86f))
             .safeDrawingPadding()
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
@@ -85,12 +117,15 @@ fun GraphicsSettingsDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .widthIn(max = 420.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .widthIn(max = 440.dp)
                 .clickable(enabled = false, onClick = {}),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             color = ObsidianSurface,
-            border = BorderStroke(1.dp, ObsidianBorder),
+            border = BorderStroke(
+                width = if (highContrast) 2.dp else 1.dp,
+                color = if (highContrast) TextPrimary else ObsidianBorder,
+            ),
         ) {
             Column(
                 modifier = Modifier
@@ -112,7 +147,9 @@ fun GraphicsSettingsDialog(
                         text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 1.6.sp),
                         color = TextPrimary,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                     )
                     IconButton(
                         onClick = onDismiss,
@@ -127,11 +164,7 @@ fun GraphicsSettingsDialog(
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_render_mode),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                    color = IonCyan,
-                )
+                SectionLabel(text = stringResource(R.string.settings_render_mode), color = IonCyan)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // 2D / 3D Rendering Mode Selector
@@ -151,8 +184,8 @@ fun GraphicsSettingsDialog(
                             shape = RoundedCornerShape(10.dp),
                             color = if (selected) SignalCrimson.copy(alpha = 0.22f) else ObsidianElevated,
                             border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) SignalCrimson else ObsidianBorder,
+                                width = if (selected || highContrast) 1.6.dp else 1.dp,
+                                color = if (selected) SignalCrimson else if (highContrast) TextSecondary else ObsidianBorder,
                             ),
                         ) {
                             Row(
@@ -181,17 +214,17 @@ fun GraphicsSettingsDialog(
                 }
                 Spacer(modifier = Modifier.height(5.dp))
                 Text(
-                    text = settings.renderMode.description,
+                    text = if (settings.reduceMotion && settings.renderMode == RenderMode.MODE_3D) {
+                        "3D camera parallax paused while Reduce Motion is active."
+                    } else {
+                        settings.renderMode.description
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = stringResource(R.string.settings_graphics_quality),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                    color = VoltAmber,
-                )
+                SectionLabel(text = stringResource(R.string.settings_graphics_quality), color = VoltAmber)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // 4-Tier Quality Preset Selector
@@ -211,8 +244,8 @@ fun GraphicsSettingsDialog(
                             shape = RoundedCornerShape(10.dp),
                             color = if (selected) IonCyan.copy(alpha = 0.20f) else ObsidianElevated,
                             border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) IonCyan else ObsidianBorder,
+                                width = if (selected || highContrast) 1.5.dp else 1.dp,
+                                color = if (selected) IonCyan else if (highContrast) TextSecondary else ObsidianBorder,
                             ),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -244,6 +277,7 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_reflections_3d),
                     subtitle = "Glossy mat fighter reflections in 3D mode",
                     checked = settings.floorReflections3D && settings.is3DEnabled,
+                    highContrast = highContrast,
                     tag = "toggle_reflections_3d",
                     onCheckedChange = { enabled ->
                         onUpdateSettings(
@@ -260,6 +294,7 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_spotlights),
                     subtitle = "Volumetric beams, bokeh & aura glow",
                     checked = settings.spotlightsAndGlow,
+                    highContrast = highContrast,
                     tag = "toggle_spotlights",
                     onCheckedChange = { onUpdateSettings(settings.copy(spotlightsAndGlow = it)) },
                 )
@@ -269,6 +304,7 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_crowd),
                     subtitle = "Cheering fans & camera shutter flashes",
                     checked = settings.animatedCrowd,
+                    highContrast = highContrast,
                     tag = "toggle_crowd",
                     onCheckedChange = { onUpdateSettings(settings.copy(animatedCrowd = it)) },
                 )
@@ -278,6 +314,7 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_particles),
                     subtitle = "Hit sparks, shockwaves & confetti",
                     checked = settings.particlesAndSparks,
+                    highContrast = highContrast,
                     tag = "toggle_particles",
                     onCheckedChange = { onUpdateSettings(settings.copy(particlesAndSparks = it)) },
                 )
@@ -287,6 +324,7 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_shake),
                     subtitle = "Impact camera shake & KO flashes",
                     checked = settings.screenShakeAndFlash,
+                    highContrast = highContrast,
                     tag = "toggle_shake",
                     onCheckedChange = { onUpdateSettings(settings.copy(screenShakeAndFlash = it)) },
                 )
@@ -296,11 +334,211 @@ fun GraphicsSettingsDialog(
                     title = stringResource(R.string.settings_sound),
                     subtitle = "Bell, punches, roars & fanfare SFX",
                     checked = soundEnabled,
+                    highContrast = highContrast,
                     tag = "toggle_sound",
                     onCheckedChange = { onToggleSound() },
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                // Accessibility & Performance Monitor Section
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = if (highContrast) TextSecondary else ObsidianBorder)
+                Spacer(modifier = Modifier.height(12.dp))
+                SectionLabel(text = stringResource(R.string.settings_section_accessibility), color = PulseEmerald)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Contrast,
+                    title = stringResource(R.string.settings_high_contrast),
+                    subtitle = "Sharper borders and boosted HUD visibility",
+                    checked = settings.highContrastMode,
+                    highContrast = highContrast,
+                    tag = "toggle_high_contrast",
+                    onCheckedChange = { onUpdateSettings(settings.copy(highContrastMode = it)) },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.AccessibilityNew,
+                    title = stringResource(R.string.settings_reduce_motion),
+                    subtitle = "Disables shake, flashes & 3D camera sway",
+                    checked = settings.reduceMotion,
+                    highContrast = highContrast,
+                    tag = "toggle_reduce_motion",
+                    onCheckedChange = { onUpdateSettings(settings.copy(reduceMotion = it)) },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.TouchApp,
+                    title = stringResource(R.string.settings_haptics),
+                    subtitle = "Tactile vibration on hits, slips & parries",
+                    checked = settings.hapticsEnabled,
+                    highContrast = highContrast,
+                    tag = "toggle_haptics",
+                    onCheckedChange = { onUpdateSettings(settings.copy(hapticsEnabled = it)) },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Speed,
+                    title = stringResource(R.string.settings_perf_monitor),
+                    subtitle = "Live FPS, frame time & RAM HUD in ring",
+                    checked = settings.showPerformanceMonitor,
+                    highContrast = highContrast,
+                    tag = "toggle_perf_monitor",
+                    onCheckedChange = { onUpdateSettings(settings.copy(showPerformanceMonitor = it)) },
+                )
+
+                // Quick Navigation Enhancement Strip
+                if (onNavigateHome != null || onNavigateStages != null || onNavigateGym != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = if (highContrast) TextSecondary else ObsidianBorder)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SectionLabel(text = stringResource(R.string.settings_section_navigation), color = IonCyan)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (onNavigateHome != null) {
+                            QuickActionTile(
+                                icon = Icons.Rounded.Home,
+                                label = "HOME",
+                                tint = TextPrimary,
+                                highContrast = highContrast,
+                                tag = "settings_nav_home",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onDismiss()
+                                    onNavigateHome()
+                                },
+                            )
+                        }
+                        if (onNavigateStages != null) {
+                            QuickActionTile(
+                                icon = Icons.Rounded.FormatListNumbered,
+                                label = "STAGES",
+                                tint = IonCyan,
+                                highContrast = highContrast,
+                                tag = "settings_nav_stages",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onDismiss()
+                                    onNavigateStages()
+                                },
+                            )
+                        }
+                        if (onNavigateGym != null) {
+                            QuickActionTile(
+                                icon = Icons.Rounded.FitnessCenter,
+                                label = "GYM",
+                                tint = VoltAmber,
+                                highContrast = highContrast,
+                                tag = "settings_nav_gym",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    onDismiss()
+                                    onNavigateGym()
+                                },
+                            )
+                        }
+                    }
+                }
+
+                // Tutorials, Rate, Share, Feedback & Safe Exit
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = if (highContrast) TextSecondary else ObsidianBorder)
+                Spacer(modifier = Modifier.height(12.dp))
+                SectionLabel(text = stringResource(R.string.settings_section_community), color = VoltAmber)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QuickActionTile(
+                        icon = Icons.Rounded.PlayCircle,
+                        label = stringResource(R.string.action_tutorials),
+                        tint = IonCyan,
+                        highContrast = highContrast,
+                        tag = "settings_tutorials_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onDismiss()
+                            onOpenTutorials()
+                        },
+                    )
+                    QuickActionTile(
+                        icon = Icons.Rounded.Star,
+                        label = if (progress.hasRatedApp) "RATED ★" else stringResource(R.string.action_rate_app),
+                        tint = VoltAmber,
+                        highContrast = highContrast,
+                        tag = "settings_rate_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = { AppActions.openPlayStoreListing(context) },
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QuickActionTile(
+                        icon = Icons.Rounded.Share,
+                        label = stringResource(R.string.action_share_app),
+                        tint = PulseEmerald,
+                        highContrast = highContrast,
+                        tag = "settings_share_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            AppActions.shareApp(
+                                context = context,
+                                clearedStages = progress.clearedStagesCount,
+                                isKingOfBoxing = progress.isKingOfBoxing,
+                            )
+                        },
+                    )
+                    QuickActionTile(
+                        icon = Icons.Rounded.Feedback,
+                        label = stringResource(R.string.action_feedback),
+                        tint = IonCyan,
+                        highContrast = highContrast,
+                        tag = "settings_feedback_button",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onDismiss()
+                            onOpenFeedback()
+                        },
+                    )
+                }
+
+                if (onRequestExit != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onRequestExit()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_exit_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.2.dp, SignalCrimson.copy(alpha = 0.72f)),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
+                            contentDescription = stringResource(R.string.cd_exit),
+                            tint = SignalCrimson,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_exit_app),
+                            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
+                            color = SignalCrimson,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier
@@ -315,7 +553,73 @@ fun GraphicsSettingsDialog(
                         style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.4.sp),
                     )
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "100 KILL · v${BuildConfig.VERSION_NAME} · OFFLINE RING EDITION",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                    color = TextMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String, color: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold),
+        color = color,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun QuickActionTile(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    highContrast: Boolean,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .height(48.dp)
+            .testTag(tag),
+        shape = RoundedCornerShape(12.dp),
+        color = ObsidianElevated,
+        border = BorderStroke(
+            width = if (highContrast) 1.5.dp else 1.dp,
+            color = if (highContrast) tint.copy(alpha = 0.85f) else ObsidianBorder,
+        ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                ),
+                color = if (highContrast) TextPrimary else tint,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -326,6 +630,7 @@ private fun SettingsSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
+    highContrast: Boolean,
     tag: String,
     onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -336,7 +641,10 @@ private fun SettingsSwitchRow(
             .clickable { onCheckedChange(!checked) },
         shape = RoundedCornerShape(12.dp),
         color = ObsidianElevated,
-        border = BorderStroke(1.dp, ObsidianBorder),
+        border = BorderStroke(
+            width = if (highContrast) 1.5.dp else 1.dp,
+            color = if (highContrast) (if (checked) PulseEmerald else TextSecondary) else ObsidianBorder,
+        ),
     ) {
         Row(
             modifier = Modifier

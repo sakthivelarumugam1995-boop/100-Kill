@@ -91,9 +91,14 @@ import com.example.game.BoxingEngine
 import com.example.game.BoxingHudSnapshot
 import com.example.game.GraphicsQuality
 import com.example.game.GraphicsSettings
+import com.example.game.SavedProgress
 import com.example.game.formatFightTime
 import com.example.ui.components.BoxingRingCanvas
+import com.example.ui.components.ExitConfirmationDialog
 import com.example.ui.components.GraphicsSettingsDialog
+import com.example.ui.components.PerformanceMonitorOverlay
+import com.example.ui.components.RateFeedbackDialog
+import com.example.ui.components.TutorialsDialog
 import com.example.ui.theme.IonCyan
 import com.example.ui.theme.ObsidianBorder
 import com.example.ui.theme.ObsidianElevated
@@ -126,13 +131,25 @@ fun BoxingGameScreen(
     graphicsSettings: GraphicsSettings = GraphicsSettings(),
     onSelectGraphicsPreset: (GraphicsQuality) -> Unit = {},
     onUpdateGraphicsSettings: (GraphicsSettings) -> Unit = {},
+    progress: SavedProgress = SavedProgress(graphicsSettings = graphicsSettings, soundEnabled = soundEnabled),
+    onOpenStages: (() -> Unit)? = null,
+    onOpenGym: (() -> Unit)? = null,
+    onRated: (Int) -> Unit = {},
+    onFeedbackSent: (Int) -> Unit = {},
+    onConfirmExit: (() -> Unit)? = null,
 ) {
     var frameTick by remember { mutableLongStateOf(0L) }
     var showSkillPicker by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showTutorials by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
 
     BackHandler {
         when {
+            showExitDialog -> showExitDialog = false
+            showFeedback -> showFeedback = false
+            showTutorials -> showTutorials = false
             showSettings -> showSettings = false
             showSkillPicker -> {
                 showSkillPicker = false
@@ -291,6 +308,11 @@ fun BoxingGameScreen(
                         )
                     }
                 }
+            }
+
+            if (graphicsSettings.showPerformanceMonitor) {
+                Spacer(modifier = Modifier.height(4.dp))
+                PerformanceMonitorOverlay(graphicsSettings = graphicsSettings)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -851,10 +873,42 @@ fun BoxingGameScreen(
             GraphicsSettingsDialog(
                 settings = graphicsSettings,
                 soundEnabled = soundEnabled,
+                progress = progress,
                 onSelectPreset = onSelectGraphicsPreset,
                 onUpdateSettings = onUpdateGraphicsSettings,
                 onToggleSound = onToggleSound,
+                onNavigateHome = onExitHome,
+                onNavigateStages = onOpenStages,
+                onNavigateGym = onOpenGym,
+                onOpenTutorials = { showTutorials = true },
+                onOpenFeedback = { showFeedback = true },
+                onRequestExit = onConfirmExit?.let { { showExitDialog = true } },
                 onDismiss = { showSettings = false },
+            )
+        }
+
+        AnimatedVisibility(visible = showTutorials, enter = fadeIn(), exit = fadeOut()) {
+            TutorialsDialog(
+                highContrastMode = graphicsSettings.highContrastMode,
+                reduceMotion = graphicsSettings.reduceMotion,
+                onDismiss = { showTutorials = false },
+            )
+        }
+
+        AnimatedVisibility(visible = showFeedback, enter = fadeIn(), exit = fadeOut()) {
+            RateFeedbackDialog(
+                progress = progress,
+                onRated = onRated,
+                onFeedbackSent = onFeedbackSent,
+                onDismiss = { showFeedback = false },
+            )
+        }
+
+        AnimatedVisibility(visible = showExitDialog, enter = fadeIn(), exit = fadeOut()) {
+            ExitConfirmationDialog(
+                progress = progress,
+                onStay = { showExitDialog = false },
+                onConfirmExit = { onConfirmExit?.invoke() ?: onExitHome() },
             )
         }
 

@@ -14,12 +14,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.game.AppScreen
 import com.example.game.BoxingEngine
 import com.example.game.BoxingViewModel
+import com.example.ui.components.RateFeedbackDialog
 import com.example.ui.screens.BoxingGameScreen
 import com.example.ui.screens.GymSkillsScreen
 import com.example.ui.screens.HomeScreen
@@ -44,9 +48,11 @@ class MainActivity : ComponentActivity() {
             HundredKillTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val haptic = LocalHapticFeedback.current
+                var showResultFeedback by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     viewModel.haptics.collect { kind ->
+                        if (!viewModel.uiState.value.progress.graphicsSettings.hapticsEnabled) return@collect
                         when (kind) {
                             BoxingEngine.HapticKind.LIGHT_HIT,
                             BoxingEngine.HapticKind.SLIP -> haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -74,6 +80,9 @@ class MainActivity : ComponentActivity() {
                             onToggleSound = viewModel::toggleSound,
                             onSelectGraphicsPreset = viewModel::setGraphicsQuality,
                             onUpdateGraphicsSettings = viewModel::updateGraphicsSettings,
+                            onRated = viewModel::markAppRated,
+                            onFeedbackSent = viewModel::recordFeedbackRating,
+                            onConfirmExit = { finish() },
                         )
 
                         AppScreen.STAGES -> StageSelectScreen(
@@ -108,6 +117,12 @@ class MainActivity : ComponentActivity() {
                             graphicsSettings = uiState.progress.graphicsSettings,
                             onSelectGraphicsPreset = viewModel::setGraphicsQuality,
                             onUpdateGraphicsSettings = viewModel::updateGraphicsSettings,
+                            progress = uiState.progress,
+                            onOpenStages = viewModel::openStages,
+                            onOpenGym = viewModel::openGym,
+                            onRated = viewModel::markAppRated,
+                            onFeedbackSent = viewModel::recordFeedbackRating,
+                            onConfirmExit = { finish() },
                         )
 
                         AppScreen.RESULT -> {
@@ -122,6 +137,8 @@ class MainActivity : ComponentActivity() {
                                     onRetry = { viewModel.startStage(result.stage.stageNumber) },
                                     onOpenStages = viewModel::openStages,
                                     onHome = viewModel::returnHome,
+                                    hasRatedApp = uiState.progress.hasRatedApp,
+                                    onOpenFeedback = { showResultFeedback = true },
                                 )
                             } else {
                                 HomeScreen(
@@ -132,10 +149,22 @@ class MainActivity : ComponentActivity() {
                                     onToggleSound = viewModel::toggleSound,
                                     onSelectGraphicsPreset = viewModel::setGraphicsQuality,
                                     onUpdateGraphicsSettings = viewModel::updateGraphicsSettings,
+                                    onRated = viewModel::markAppRated,
+                                    onFeedbackSent = viewModel::recordFeedbackRating,
+                                    onConfirmExit = { finish() },
                                 )
                             }
                         }
                     }
+                }
+
+                if (showResultFeedback) {
+                    RateFeedbackDialog(
+                        progress = uiState.progress,
+                        onRated = viewModel::markAppRated,
+                        onFeedbackSent = viewModel::recordFeedbackRating,
+                        onDismiss = { showResultFeedback = false },
+                    )
                 }
             }
         }

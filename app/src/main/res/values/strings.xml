@@ -44,7 +44,30 @@
     <string name="settings_particles">Sparks &amp; Confetti</string>
     <string name="settings_shake">Screen Shake &amp; Flash</string>
     <string name="settings_reflections_3d">3D Floor Reflections</string>
+    <string name="settings_high_contrast">High Contrast UI</string>
+    <string name="settings_reduce_motion">Reduce Motion</string>
+    <string name="settings_haptics">Haptic Feedback</string>
+    <string name="settings_perf_monitor">Performance Monitor</string>
     <string name="settings_sound">Sound Effects</string>
+    <string name="settings_section_accessibility">ACCESSIBILITY &amp; PERFORMANCE</string>
+    <string name="settings_section_navigation">QUICK NAVIGATION</string>
+    <string name="settings_section_community">COMMUNITY &amp; SUPPORT</string>
+    <string name="action_tutorials">TUTORIALS</string>
+    <string name="action_rate_app">RATE APP</string>
+    <string name="action_share_app">SHARE</string>
+    <string name="action_feedback">FEEDBACK</string>
+    <string name="action_exit_app">EXIT GAME</string>
+    <string name="action_stay">STAY IN RING</string>
+    <string name="action_exit">EXIT</string>
+    <string name="exit_dialog_title">LEAVE 100 KILL?</string>
+    <string name="exit_dialog_body">Your stage progress, coins, fighting skills, and settings are saved safely on this device.</string>
+    <string name="tutorials_title">RING TUTORIALS</string>
+    <string name="feedback_title">RATE &amp; FEEDBACK</string>
+    <string name="cd_tutorials">Open interactive ring tutorials</string>
+    <string name="cd_share">Share 100 Kill with friends</string>
+    <string name="cd_rate">Rate 100 Kill on Google Play</string>
+    <string name="cd_feedback">Send feedback to the developer</string>
+    <string name="cd_exit">Exit confirmation</string>
     <string name="action_done">DONE</string>
     <string name="control_hint">3 CONSECUTIVE KNOCKS = -20% OPP HP</string>
 </resources>

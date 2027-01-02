@@ -734,9 +734,19 @@ data class GraphicsSettings(
     val particlesAndSparks: Boolean = true,
     val screenShakeAndFlash: Boolean = true,
     val floorReflections3D: Boolean = true,
+    val highContrastMode: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val hapticsEnabled: Boolean = true,
+    val showPerformanceMonitor: Boolean = false,
 ) {
-    val particleScale: Float get() = if (particlesAndSparks) quality.particleScale.coerceAtLeast(0.5f) else 0f
-    val is3DEnabled: Boolean get() = renderMode == RenderMode.MODE_3D
+    val particleScale: Float
+        get() = when {
+            !particlesAndSparks -> 0f
+            reduceMotion -> quality.particleScale.coerceAtMost(0.55f)
+            else -> quality.particleScale.coerceAtLeast(0.5f)
+        }
+    val is3DEnabled: Boolean get() = renderMode == RenderMode.MODE_3D && !reduceMotion
+    val effectiveShakeAndFlash: Boolean get() = screenShakeAndFlash && !reduceMotion
 
     companion object {
         fun fromPreset(
@@ -764,6 +774,8 @@ data class SavedProgress(
     val totalSkillsEarned: Int = 0,
     val selectedSkillId: Int = 0,
     val soundEnabled: Boolean = true,
+    val hasRatedApp: Boolean = false,
+    val lastFeedbackRating: Int = 0,
     val graphicsSettings: GraphicsSettings = GraphicsSettings(),
 ) {
     val canUpgradeStrength: Boolean get() = coins >= 500

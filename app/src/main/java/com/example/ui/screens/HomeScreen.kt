@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,8 +30,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SportsMma
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -54,6 +58,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -62,12 +67,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.R
 import com.example.game.GraphicsQuality
 import com.example.game.GraphicsSettings
 import com.example.game.SavedProgress
 import com.example.game.StageCatalog
+import com.example.ui.components.ExitConfirmationDialog
 import com.example.ui.components.GraphicsSettingsDialog
+import com.example.ui.components.RateFeedbackDialog
+import com.example.ui.components.TutorialsDialog
+import com.example.util.AppActions
 import com.example.ui.theme.IonCyan
 import com.example.ui.theme.ObsidianBorder
 import com.example.ui.theme.ObsidianSurface
@@ -87,10 +97,30 @@ fun HomeScreen(
     onToggleSound: () -> Unit,
     onSelectGraphicsPreset: (GraphicsQuality) -> Unit = {},
     onUpdateGraphicsSettings: (GraphicsSettings) -> Unit = {},
+    onRated: (Int) -> Unit = {},
+    onFeedbackSent: (Int) -> Unit = {},
+    onConfirmExit: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     var showSettings by remember { mutableStateOf(false) }
+    var showTutorials by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    BackHandler {
+        when {
+            showSettings -> showSettings = false
+            showTutorials -> showTutorials = false
+            showFeedback -> showFeedback = false
+            showExitDialog -> showExitDialog = false
+            else -> showExitDialog = true
+        }
+    }
+
+    val reduceMotion = progress.graphicsSettings.reduceMotion
+    val highContrast = progress.graphicsSettings.highContrastMode
     val infinite = rememberInfiniteTransition(label = "fightPulse")
-    val ctaScale by infinite.animateFloat(
+    val rawCtaScale by infinite.animateFloat(
         initialValue = 1f,
         targetValue = 1.032f,
         animationSpec = infiniteRepeatable(
@@ -99,6 +129,7 @@ fun HomeScreen(
         ),
         label = "ctaPulse",
     )
+    val ctaScale = if (reduceMotion) 1f else rawCtaScale
 
     val nextStage = remember(progress.highestUnlockedStage, progress.effectiveStrengthPercent) {
         StageCatalog.getStage(progress.highestUnlockedStage, progress.effectiveStrengthPercent)
@@ -261,8 +292,8 @@ fun HomeScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = ObsidianSurface.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, ObsidianBorder),
+                color = ObsidianSurface.copy(alpha = if (highContrast) 0.96f else 0.88f),
+                border = BorderStroke(if (highContrast) 1.6.dp else 1.dp, if (highContrast) TextPrimary else ObsidianBorder),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -412,11 +443,80 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Tutorials, Rate & Share quick utility row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { showTutorials = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("home_tutorials_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, IonCyan.copy(alpha = if (highContrast) 0.95f else 0.48f)),
+                ) {
+                    Icon(Icons.Rounded.PlayCircle, contentDescription = stringResource(R.string.cd_tutorials), tint = IonCyan, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "LEARN",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = if (highContrast) TextPrimary else IonCyan,
+                        maxLines = 1,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { showFeedback = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("home_rate_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, VoltAmber.copy(alpha = if (highContrast) 0.95f else 0.48f)),
+                ) {
+                    Icon(Icons.Rounded.Star, contentDescription = stringResource(R.string.cd_rate), tint = VoltAmber, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = if (progress.hasRatedApp) "RATED" else "RATE",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = if (highContrast) TextPrimary else VoltAmber,
+                        maxLines = 1,
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        AppActions.shareApp(
+                            context = context,
+                            clearedStages = progress.clearedStagesCount,
+                            isKingOfBoxing = progress.isKingOfBoxing,
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("home_share_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ObsidianBorder.copy(alpha = if (highContrast) 1f else 0.85f)),
+                ) {
+                    Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.cd_share), tint = TextPrimary, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "SHARE",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = stringResource(R.string.control_hint),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                color = TextMuted,
+                text = "${stringResource(R.string.control_hint)} · v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+                color = if (highContrast) TextSecondary else TextMuted,
             )
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -425,10 +525,41 @@ fun HomeScreen(
             GraphicsSettingsDialog(
                 settings = progress.graphicsSettings,
                 soundEnabled = progress.soundEnabled,
+                progress = progress,
                 onSelectPreset = onSelectGraphicsPreset,
                 onUpdateSettings = onUpdateGraphicsSettings,
                 onToggleSound = onToggleSound,
+                onNavigateStages = onOpenStages,
+                onNavigateGym = onOpenGym,
+                onOpenTutorials = { showTutorials = true },
+                onOpenFeedback = { showFeedback = true },
+                onRequestExit = { showExitDialog = true },
                 onDismiss = { showSettings = false },
+            )
+        }
+
+        if (showTutorials) {
+            TutorialsDialog(
+                highContrastMode = highContrast,
+                reduceMotion = reduceMotion,
+                onDismiss = { showTutorials = false },
+            )
+        }
+
+        if (showFeedback) {
+            RateFeedbackDialog(
+                progress = progress,
+                onRated = onRated,
+                onFeedbackSent = onFeedbackSent,
+                onDismiss = { showFeedback = false },
+            )
+        }
+
+        if (showExitDialog) {
+            ExitConfirmationDialog(
+                progress = progress,
+                onStay = { showExitDialog = false },
+                onConfirmExit = onConfirmExit,
             )
         }
     }
